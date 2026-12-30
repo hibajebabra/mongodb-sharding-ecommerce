@@ -1,0 +1,57 @@
+name: ecommerce-sharding
+
+services:
+  config:
+    image: mongo:8.0
+    command: ["mongod", "--configsvr", "--replSet", "configRS", "--port", "27019", "--bind_ip_all", "--dbpath", "/data/configdb"]
+    volumes:
+      - config_data:/data/configdb
+    networks:
+      - mongo-network
+
+  shard1:
+    image: mongo:8.0
+    command: ["mongod", "--shardsvr", "--replSet", "shard1RS", "--port", "27018", "--bind_ip_all", "--dbpath", "/data/db"]
+    volumes:
+      - shard1_data:/data/db
+    networks:
+      - mongo-network
+
+  shard2:
+    image: mongo:8.0
+    command: ["mongod", "--shardsvr", "--replSet", "shard2RS", "--port", "27018", "--bind_ip_all", "--dbpath", "/data/db"]
+    volumes:
+      - shard2_data:/data/db
+    networks:
+      - mongo-network
+
+  shard3:
+    image: mongo:8.0
+    command: ["mongod", "--shardsvr", "--replSet", "shard3RS", "--port", "27018", "--bind_ip_all", "--dbpath", "/data/db"]
+    volumes:
+      - shard3_data:/data/db
+    networks:
+      - mongo-network
+
+  mongos:
+    image: mongo:8.0
+    command: ["mongos", "--configdb", "configRS/config:27019", "--port", "27017", "--bind_ip_all"]
+    ports:
+      - "127.0.0.1:27017:27017"
+    depends_on:
+      - config
+      - shard1
+      - shard2
+      - shard3
+    networks:
+      - mongo-network
+
+volumes:
+  config_data:
+  shard1_data:
+  shard2_data:
+  shard3_data:
+
+networks:
+  mongo-network:
+    driver: bridge
